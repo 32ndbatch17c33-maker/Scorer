@@ -102,8 +102,8 @@
     </div>
 
     <script>
-        // Paste your exact URL endpoint inside this string variable
-        const DATABASE_URL = "YOUR_DATABASE_URL_HERE";
+        // Updated config to target your live Firebase environment layout
+        const DATABASE_URL = "https://lomhji-default-rtdb.asia-southeast1.firebasedatabase.app";
 
         async function saveScoreToServer() {
             const teamInput = document.getElementById('teamNumber').value.trim();
@@ -111,11 +111,6 @@
 
             if (!teamInput) {
                 alert("Please type a Team Number first!");
-                return;
-            }
-
-            if (DATABASE_URL.includes("YOUR_DATABASE_URL_HERE")) {
-                alert("Please set your Firebase database URL inside the code script config!");
                 return;
             }
 
@@ -127,20 +122,20 @@
                 const res = await fetch(`${DATABASE_URL}/teams/${teamId}.json`);
                 const existingData = await res.json();
                 if (existingData) current = existingData;
-            } catch (e) { console.log("Initial state clean registry configuration setup."); }
+            } catch (e) { console.log("Initial state setup."); }
 
             // Adjust totals accordingly
             if (outcome === 'correct') { current.correct += 1; current.totalScore += 10; }
             if (outcome === 'wrong') { current.wrong += 1; current.totalScore -= 5; }
             if (outcome === 'no_answer') { current.noAnswer += 1; }
 
-            // Dynamic PUT submission directly up into online cloud storage
+            // Push payload dynamically up into database
             await fetch(`${DATABASE_URL}/teams/${teamId}.json`, {
                 method: 'PUT',
                 body: JSON.stringify(current)
             });
 
-            // UI adjustments
+            // UI feedback trigger resets
             document.getElementById('teamNumber').value = '';
             const msg = document.getElementById('successAlert');
             msg.style.display = 'block';
