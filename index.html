@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scoring Terminal</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: #f4f7f5;
+            color: #2e3d30;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .scoring-card {
+            background: #ffffff;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.05);
+            border: 1px solid #e1e8e3;
+            width: 100%;
+            max-width: 400px;
+        }
+        h2 { color: #2d7a43; margin-bottom: 25px; text-align: center; }
+        label { display: block; margin-bottom: 8px; font-weight: 600; color: #3b5240; }
+        input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #cedbd0;
+            border-radius: 6px;
+            font-size: 16px;
+            outline: none;
+            margin-bottom: 20px;
+        }
+        input[type="number"]:focus { border-color: #2d7a43; }
+        
+        .radio-group { display: flex; flex-direction: column; gap: 12px; margin-bottom: 25px; }
+        .radio-label {
+            display: flex;
+            align-items: center;
+            padding: 14px;
+            border: 2px solid #cedbd0;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 700;
+            transition: all 0.2s;
+        }
+        .radio-label input { margin-right: 12px; transform: scale(1.2); }
+
+        /* Color Coding Items */
+        .opt-correct { color: #2d7a43; }
+        .opt-correct:has(input:checked) { border-color: #2d7a43; background-color: #f0f9f2; }
+        
+        .opt-wrong { color: #ca3c3c; }
+        .opt-wrong:has(input:checked) { border-color: #ca3c3c; background-color: #fdf3f3; }
+        
+        .opt-none { color: #2b5cb8; }
+        .opt-none:has(input:checked) { border-color: #2b5cb8; background-color: #f0f4fd; }
+
+        .save-btn {
+            width: 100%;
+            background-color: #2d7a43;
+            color: white;
+            border: none;
+            padding: 14px;
+            font-weight: 700;
+            font-size: 16px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .save-btn:hover { background-color: #225c32; }
+        .alert { text-align: center; color: #2d7a43; font-weight: 600; margin-top: 15px; display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="scoring-card">
+        <h2>Perin Core Terminal</h2>
+        
+        <label for="teamNumber">Team Number</label>
+        <input type="number" id="teamNumber" min="1" placeholder="e.g. 3">
+
+        <label>Item Assessment</label>
+        <div class="radio-group">
+            <label class="radio-label opt-correct">
+                <input type="radio" name="outcome" value="correct" checked> Correct (+10)
+            </label>
+            <label class="radio-label opt-wrong">
+                <input type="radio" name="outcome" value="wrong"> Wrong (-5)
+            </label>
+            <label class="radio-label opt-none">
+                <input type="radio" name="outcome" value="no_answer"> No Answer (0)
+            </label>
+        </div>
+
+        <button class="save-btn" onclick="saveScoreToServer()">SAVE</button>
+        <div id="successAlert" class="alert">✔ Data Transmitted Live!</div>
+    </div>
+
+    <script>
+        // Paste your exact URL endpoint inside this string variable
+        const DATABASE_URL = "YOUR_DATABASE_URL_HERE";
+
+        async function saveScoreToServer() {
+            const teamInput = document.getElementById('teamNumber').value.trim();
+            const outcome = document.querySelector('input[name="outcome"]:checked').value;
+
+            if (!teamInput) {
+                alert("Please type a Team Number first!");
+                return;
+            }
+
+            if (DATABASE_URL.includes("YOUR_DATABASE_URL_HERE")) {
+                alert("Please set your Firebase database URL inside the code script config!");
+                return;
+            }
+
+            const teamId = `Team_${teamInput}`;
+            
+            // Fetch current metrics over the cloud endpoint
+            let current = { correct: 0, wrong: 0, noAnswer: 0, totalScore: 0 };
+            try {
+                const res = await fetch(`${DATABASE_URL}/teams/${teamId}.json`);
+                const existingData = await res.json();
+                if (existingData) current = existingData;
+            } catch (e) { console.log("Initial state clean registry configuration setup."); }
+
+            // Adjust totals accordingly
+            if (outcome === 'correct') { current.correct += 1; current.totalScore += 10; }
+            if (outcome === 'wrong') { current.wrong += 1; current.totalScore -= 5; }
+            if (outcome === 'no_answer') { current.noAnswer += 1; }
+
+            // Dynamic PUT submission directly up into online cloud storage
+            await fetch(`${DATABASE_URL}/teams/${teamId}.json`, {
+                method: 'PUT',
+                body: JSON.stringify(current)
+            });
+
+            // UI adjustments
+            document.getElementById('teamNumber').value = '';
+            const msg = document.getElementById('successAlert');
+            msg.style.display = 'block';
+            setTimeout(() => msg.style.display = 'none', 2000);
+        }
+    </script>
+</body>
+</html>
